@@ -41,7 +41,11 @@ jobs:
       - name: Smoke test sur l'URL cloud
         if: vars.APP_URL != ''
         run: |
+          for i in $(seq 1 12); do curl -sf ${{ vars.APP_URL }}/health && break || sleep 5; done
           curl -sf ${{ vars.APP_URL }}/health
+          for i in $(seq 1 12); do curl -sf -X POST ${{ vars.APP_URL }}/predict \
+            -H 'Content-Type: application/json' \
+            -d '{"SeniorCitizen":0,"tenure":2,"MonthlyCharges":95.5,"TotalCharges":191,"Partner":"No","Dependents":"No","PhoneService":"Yes","MultipleLines":"No","InternetService":"Fiber optic","OnlineSecurity":"No","OnlineBackup":"No","DeviceProtection":"No","TechSupport":"No","StreamingTV":"Yes","StreamingMovies":"Yes","Contract":"Month-to-month","PaperlessBilling":"Yes","PaymentMethod":"Electronic check"}' && break || sleep 5; done
           curl -sf -X POST ${{ vars.APP_URL }}/predict \
             -H 'Content-Type: application/json' \
             -d '{"SeniorCitizen":0,"tenure":2,"MonthlyCharges":95.5,"TotalCharges":191,"Partner":"No","Dependents":"No","PhoneService":"Yes","MultipleLines":"No","InternetService":"Fiber optic","OnlineSecurity":"No","OnlineBackup":"No","DeviceProtection":"No","TechSupport":"No","StreamingTV":"Yes","StreamingMovies":"Yes","Contract":"Month-to-month","PaperlessBilling":"Yes","PaymentMethod":"Electronic check"}'
