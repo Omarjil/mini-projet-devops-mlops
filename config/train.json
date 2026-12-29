@@ -1,8 +1,8 @@
 {
-  "config": "C2",
+  "config": "C-bad",
   "params": {
-    "max_depth": 8,
-    "n_estimators": 100,
+    "max_depth": 1,
+    "n_estimators": 5,
     "random_state": 42,
     "class_weight": "balanced_subsample"
   },
