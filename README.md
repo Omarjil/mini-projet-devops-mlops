@@ -17,6 +17,16 @@ hébergé sur une VM Azure provisionnée par Terraform.
   accuracy 0,725, ROC-AUC 0,833 sur le test fixe (1 407 clients),
   entraînement < 1 s, artefact ~0,5 Mo, inférence instantanée.
 
+## Application déployée
+
+- **URL web** : http://9.205.253.147:30080 (formulaire de prédiction)
+- **Santé** : `GET http://9.205.253.147:30080/health`
+- **Exemple à essayer** : profil à risque (ancienneté 2 mois, fibre,
+  95,5 $/mois, contrat mensuel, chèque électronique) → `churn`,
+  probabilité ≈ 0,85, `model_version: v1`.
+- **Grafana** : http://9.205.253.147:30300 · **Prometheus** :
+  http://9.205.253.147:30090
+
 ## Prérequis
 
 Python 3.12, Docker, kubectl, Terraform, un compte Azure (crédits
