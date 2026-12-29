@@ -18,11 +18,11 @@ jobs:
           python -m src.prepare_data
           python -m src.train --data data/processed/train_d1.csv \
             --model-version v1 --dataset-version D1
-          pytest -q
+          python -m pytest -q
       - name: Image Docker taguée par SHA, poussée sur GHCR
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-          IMAGE=ghcr.io/${{ github.repository_owner }}/mini-projet-devops-mlops
+          IMAGE=ghcr.io/omarjil/mini-projet-devops-mlops
           docker build -t $IMAGE:${{ github.sha }} -t $IMAGE:latest .
           docker run -d --name smoke -p 8000:8000 $IMAGE:${{ github.sha }}
           sleep 8 && curl -sf http://localhost:8000/health
@@ -34,7 +34,7 @@ jobs:
           HOST: ${{ secrets.AZURE_VM_HOST }}
         run: |
           mkdir -p ~/.ssh && echo "$SSH_KEY" > ~/.ssh/id && chmod 600 ~/.ssh/id
-          IMAGE=ghcr.io/${{ github.repository_owner }}/mini-projet-devops-mlops:${{ github.sha }}
+          IMAGE=ghcr.io/omarjil/mini-projet-devops-mlops:${{ github.sha }}
           ssh -i ~/.ssh/id -o StrictHostKeyChecking=no azureuser@$HOST \
             "sudo k3s kubectl -n churn set image deployment/churn-api api=$IMAGE && \
              sudo k3s kubectl -n churn rollout status deployment/churn-api"

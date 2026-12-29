@@ -38,8 +38,8 @@ jobs:
           python -m src.promote --current-f1 ${CURRENT_F1:-0}
       - name: Tests puis image et déploiement si promu
         run: |
-          pip install --only-binary=:all: --require-hashes -r requirements-dev.txt && pytest -q
+          pip install --only-binary=:all: --require-hashes -r requirements-dev.txt && python -m pytest -q
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-          IMAGE=ghcr.io/${{ github.repository_owner }}/mini-projet-devops-mlops
+          IMAGE=ghcr.io/omarjil/mini-projet-devops-mlops
           docker build -t $IMAGE:${{ github.sha }} -t $IMAGE:latest .
           docker push $IMAGE:${{ github.sha }} && docker push $IMAGE:latest
