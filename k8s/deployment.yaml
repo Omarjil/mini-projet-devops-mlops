@@ -3,6 +3,9 @@ kind: Deployment
 metadata: {name: churn-api, namespace: churn}
 spec:
   replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
   selector: {matchLabels: {app: churn-api}}
   template:
     metadata: {labels: {app: churn-api}}

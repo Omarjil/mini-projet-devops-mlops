@@ -36,14 +36,16 @@ jobs:
           mkdir -p ~/.ssh && echo "$SSH_KEY" > ~/.ssh/id && chmod 600 ~/.ssh/id
           IMAGE=ghcr.io/omarjil/mini-projet-devops-mlops:${{ github.sha }}
           ssh -i ~/.ssh/id -o StrictHostKeyChecking=no azureuser@$HOST \
-            "sudo k3s kubectl -n churn set image deployment/churn-api api=$IMAGE && \
-             sudo k3s kubectl -n churn rollout status deployment/churn-api"
+            "cd ~/mini-projet-devops-mlops && git pull -q && \
+             sudo k3s kubectl apply -f k8s/deployment.yaml && \
+             sudo k3s kubectl -n churn set image deployment/churn-api api=$IMAGE && \
+             sudo k3s kubectl -n churn rollout status deployment/churn-api --timeout=180s"
       - name: Smoke test sur l'URL cloud
         if: vars.APP_URL != ''
         run: |
-          for i in $(seq 1 12); do curl -sf ${{ vars.APP_URL }}/health && break || sleep 5; done
+          for i in $(seq 1 24); do curl -sf ${{ vars.APP_URL }}/health && break || sleep 5; done
           curl -sf ${{ vars.APP_URL }}/health
-          for i in $(seq 1 12); do curl -sf -X POST ${{ vars.APP_URL }}/predict \
+          for i in $(seq 1 24); do curl -sf -X POST ${{ vars.APP_URL }}/predict \
             -H 'Content-Type: application/json' \
             -d '{"SeniorCitizen":0,"tenure":2,"MonthlyCharges":95.5,"TotalCharges":191,"Partner":"No","Dependents":"No","PhoneService":"Yes","MultipleLines":"No","InternetService":"Fiber optic","OnlineSecurity":"No","OnlineBackup":"No","DeviceProtection":"No","TechSupport":"No","StreamingTV":"Yes","StreamingMovies":"Yes","Contract":"Month-to-month","PaperlessBilling":"Yes","PaymentMethod":"Electronic check"}' && break || sleep 5; done
           curl -sf -X POST ${{ vars.APP_URL }}/predict \
