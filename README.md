@@ -136,3 +136,5 @@ cd terraform/azure && terraform destroy
 
 Voir `docs/architecture.md` (chemin d'une requête et d'une livraison,
 emplacement de l'image, des poids, des paramètres et des secrets).
+
+> Note : la clé SSH de déploiement a été renouvelée le 29 décembre 2026 ; le secret GitHub `AZURE_SSH_PRIVATE_KEY` contient la nouvelle clé.
