@@ -1,0 +1,6 @@
+train:
+  config: C1
+  max_depth: 5
+  n_estimators: 100
+promotion:
+  min_f1_macro: 0.65

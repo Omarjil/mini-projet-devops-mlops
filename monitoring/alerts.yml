@@ -1,0 +1,9 @@
+groups:
+  - name: churn-api
+    rules:
+      - alert: TropEntreesRejetees
+        expr: increase(predict_rejections_total[1m]) >= 5
+        for: 0s
+        labels: {severity: warning}
+        annotations:
+          summary: "5 entrées rejetées en 1 minute sur /predict"

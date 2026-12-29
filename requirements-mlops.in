@@ -1,0 +1,3 @@
+-r requirements.in
+mlflow==2.19.0
+dvc==3.55.2

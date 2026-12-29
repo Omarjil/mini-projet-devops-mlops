@@ -1,0 +1,45 @@
+name: CT (réentraînement automatisé)
+# Déclenché uniquement si les données (référence DVC), la config
+# d'entraînement ou le code du modèle changent sur main.
+# Une modification du README seul ne déclenche rien.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/**"
+      - "config/train.json"
+      - "params.yaml"
+      - "src/train.py"
+      - "src/features.py"
+permissions: {contents: read, packages: write}
+jobs:
+  retrain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: {python-version: "3.12"}
+      - run: "pip install --only-binary=:all: --require-hashes -r requirements-mlops.txt"
+      - name: Récupérer les données versionnées (DVC)
+        run: |
+          mkdir -p data/raw data/processed models && curl --proto "=https" --tlsv1.2 -sL -o data/raw/telco_customer_churn.csv \
+            https://raw.githubusercontent.com/IBM/telco-customer-churn-on-icp4d/master/data/Telco-Customer-Churn.csv
+          python -m src.prepare_data
+      - name: Entraîner le candidat (MLflow) et appliquer la règle de promotion
+        env:
+          MODEL_VERSION: ${{ vars.NEXT_MODEL_VERSION }}
+          DATASET_VERSION: ${{ vars.NEXT_DATASET_VERSION }}
+          TRAIN_FILE: ${{ vars.NEXT_TRAIN_FILE }}
+          CURRENT_F1: ${{ vars.CURRENT_F1 }}
+        run: |
+          python -m src.train --data ${TRAIN_FILE:-data/processed/train_d2.csv} \
+            --model-version ${MODEL_VERSION:-v2} \
+            --dataset-version ${DATASET_VERSION:-D2}
+          python -m src.promote --current-f1 ${CURRENT_F1:-0}
+      - name: Tests puis image et déploiement si promu
+        run: |
+          pip install --only-binary=:all: --require-hashes -r requirements-dev.txt && pytest -q
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          IMAGE=ghcr.io/${{ github.repository_owner }}/mini-projet-devops-mlops
+          docker build -t $IMAGE:${{ github.sha }} -t $IMAGE:latest .
+          docker push $IMAGE:${{ github.sha }} && docker push $IMAGE:latest
