@@ -7,13 +7,14 @@ spec:
   template:
     metadata: {labels: {app: prometheus}}
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: prometheus
           image: prom/prometheus:v3.1.0
           args: ["--config.file=/etc/prometheus/prometheus.yml"]
           ports: [{containerPort: 9090}]
           volumeMounts: [{name: cfg, mountPath: /etc/prometheus}]
-          resources: {requests: {cpu: "100m", memory: "256Mi"},
+          resources: {requests: {cpu: "100m", memory: "256Mi", ephemeral-storage: "256Mi"},
                       limits: {cpu: "500m", memory: "512Mi"}}
       volumes:
         - name: cfg
@@ -57,6 +58,7 @@ spec:
   template:
     metadata: {labels: {app: grafana}}
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: grafana
           image: grafana/grafana:11.4.0
@@ -64,7 +66,7 @@ spec:
           env:
             - name: GF_SECURITY_ADMIN_PASSWORD
               valueFrom: {secretKeyRef: {name: churn-secrets, key: grafana-password, optional: true}}
-          resources: {requests: {cpu: "100m", memory: "256Mi"},
+          resources: {requests: {cpu: "100m", memory: "256Mi", ephemeral-storage: "256Mi"},
                       limits: {cpu: "500m", memory: "512Mi"}}
 ---
 apiVersion: v1

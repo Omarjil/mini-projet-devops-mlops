@@ -8,6 +8,7 @@ from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 from src.features import CATEGORICAL, FEATURES, NUMERIC, clean_dataset
+from src.paths import safe_path
 
 def git_commit():
     if os.environ.get("GITHUB_SHA"):
@@ -27,9 +28,9 @@ def main():
     p.add_argument("--dataset-version", required=True)
     p.add_argument("--output-dir", default="models")
     a = p.parse_args()
-    cfg = json.loads(pathlib.Path(a.config).read_text())
-    train = clean_dataset(pd.read_csv(a.data))
-    test = clean_dataset(pd.read_csv(a.test_data))
+    cfg = json.loads(safe_path(a.config).read_text())
+    train = clean_dataset(pd.read_csv(safe_path(a.data)))
+    test = clean_dataset(pd.read_csv(safe_path(a.test_data)))
     pre = ColumnTransformer([
         ("num", "passthrough", NUMERIC),
         ("cat", OneHotEncoder(handle_unknown="ignore"), list(CATEGORICAL))])
@@ -44,7 +45,7 @@ def main():
     metrics = {"f1_macro": round(float(f1_score(y, pred, average="macro")), 4),
                "accuracy": round(float(accuracy_score(y, pred)), 4),
                "roc_auc": round(float(roc_auc_score(y, proba)), 4)}
-    dvc_hash = hashlib.sha256(pathlib.Path(a.data).read_bytes()).hexdigest()
+    dvc_hash = hashlib.sha256(safe_path(a.data).read_bytes()).hexdigest()
     run_id = f"local-{dvc_hash[:12]}"
     try:
         import mlflow
@@ -58,7 +59,7 @@ def main():
             run_id = run.info.run_id
     except ImportError:
         pass
-    out = pathlib.Path(a.output_dir); out.mkdir(parents=True, exist_ok=True)
+    out = safe_path(a.output_dir); out.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, out/"model.joblib")
     meta = {"model_version": a.model_version,
             "architecture": "RandomForestClassifier",

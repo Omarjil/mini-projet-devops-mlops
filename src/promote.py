@@ -1,6 +1,7 @@
 """Règle de promotion CT : F1 macro >= seuil ET >= version en service - 0.01.
 Sortie 0 = promouvoir, 1 = refuser (la version stable reste en ligne)."""
-import argparse, json, pathlib, sys
+import argparse, json, sys
+from src.paths import safe_path
 
 def main():
     p = argparse.ArgumentParser()
@@ -8,8 +9,8 @@ def main():
     p.add_argument("--current-f1", type=float, default=0.0)
     p.add_argument("--config", default="config/train.json")
     a = p.parse_args()
-    meta = json.loads(pathlib.Path(a.candidate).read_text())
-    cfg = json.loads(pathlib.Path(a.config).read_text())
+    meta = json.loads(safe_path(a.candidate).read_text())
+    cfg = json.loads(safe_path(a.config).read_text())
     f1 = meta["metrics"]["f1_macro"]
     seuil = cfg["promotion"]["min_f1_macro"]
     ok = f1 >= seuil and f1 >= a.current_f1 - 0.01
