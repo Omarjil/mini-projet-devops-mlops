@@ -1,17 +1,17 @@
 # Référence de données versionnée (DVC) et cible du prochain réentraînement CT.
-# Échec contrôlé : config dégradée C-bad (max_depth=1, 5 arbres), candidat v4 attendu REFUSE, v3 reste en ligne.
+# État stable après échec contrôlé v4 refusé : D2, config C2, modèle v3 en ligne.
 data:
   version: D2
   train_file: data/processed/train_d2.csv
   train_sha256: d13fa46a3be4ee353d90eb7d1259ff35ac873383359ed2fb1fd30c5b4decd9c1
   test_sha256: 1cc8b93e31eb9945ea9a77690f8e143e3b15c6124d7f629d0333bde17f38ff00
 model:
-  version: v4
-  current_f1_macro: 0.715
+  version: v3
+  current_f1_macro: 0.6897
 train:
-  config: C-bad
-  max_depth: 1
-  n_estimators: 5
+  config: C2
+  max_depth: 8
+  n_estimators: 100
 promotion:
   min_f1_macro: 0.65
   max_drop_vs_current: 0.01
