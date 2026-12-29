@@ -59,8 +59,8 @@ jobs:
           pip install --only-binary=:all: --require-hashes -r requirements-dev.txt && python -m pytest -q
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
           IMAGE=ghcr.io/omarjil/mini-projet-devops-mlops
-          docker build -t $IMAGE:${{ github.sha }} -t $IMAGE:latest .
-          docker push $IMAGE:${{ github.sha }} && docker push $IMAGE:latest
+          docker build -t $IMAGE:model-${{ github.sha }} -t $IMAGE:latest .
+          docker push $IMAGE:model-${{ github.sha }} && docker push $IMAGE:latest
       - name: Déploiement Kubernetes sur la VM Azure (k3s) si promu
         if: steps.promotion.outputs.promoted == 'true' && vars.APP_URL != ''
         env:
@@ -68,7 +68,7 @@ jobs:
           HOST: ${{ secrets.AZURE_VM_HOST }}
         run: |
           mkdir -p ~/.ssh && echo "$SSH_KEY" > ~/.ssh/id && chmod 600 ~/.ssh/id
-          IMAGE=ghcr.io/omarjil/mini-projet-devops-mlops:${{ github.sha }}
+          IMAGE=ghcr.io/omarjil/mini-projet-devops-mlops:model-${{ github.sha }}
           ssh -i ~/.ssh/id -o StrictHostKeyChecking=no azureuser@$HOST \
             "sudo k3s kubectl -n churn set image deployment/churn-api api=$IMAGE && \
              sudo k3s kubectl -n churn rollout status deployment/churn-api --timeout=180s"

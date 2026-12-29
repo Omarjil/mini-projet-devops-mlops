@@ -2,7 +2,7 @@ name: CD
 on:
   push:
     branches: [main]
-    paths-ignore: ["params.yaml", "config/train.json", "data/**"]
+    paths-ignore: ["params.yaml", "config/train.json", "data/**", ".github/workflows/**", "requirements-mlops.in", "requirements-mlops.txt"]
 permissions: {contents: read, packages: write}
 jobs:
   build-deploy:
@@ -17,8 +17,11 @@ jobs:
           mkdir -p data/raw data/processed models && curl --proto "=https" --tlsv1.2 -sL -o data/raw/telco_customer_churn.csv \
             https://raw.githubusercontent.com/IBM/telco-customer-churn-on-icp4d/master/data/Telco-Customer-Churn.csv
           python -m src.prepare_data
-          python -m src.train --data data/processed/train_d1.csv \
-            --model-version v1 --dataset-version D1
+          MODEL_VERSION=$(python -c "import yaml;print(yaml.safe_load(open('params.yaml'))['model']['version'])")
+          DATASET_VERSION=$(python -c "import yaml;print(yaml.safe_load(open('params.yaml'))['data']['version'])")
+          TRAIN_FILE=$(python -c "import yaml;print(yaml.safe_load(open('params.yaml'))['data']['train_file'])")
+          python -m src.train --data "$TRAIN_FILE" \
+            --model-version "$MODEL_VERSION" --dataset-version "$DATASET_VERSION"
           python -m pytest -q
       - name: Image Docker taguée par SHA, poussée sur GHCR
         run: |
