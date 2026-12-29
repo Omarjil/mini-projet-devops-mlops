@@ -11,6 +11,7 @@ on:
       - "params.yaml"
       - "src/train.py"
       - "src/features.py"
+  workflow_dispatch:
 permissions: {contents: read, packages: write}
 jobs:
   retrain:
@@ -25,21 +26,60 @@ jobs:
           mkdir -p data/raw data/processed models && curl --proto "=https" --tlsv1.2 -sL -o data/raw/telco_customer_churn.csv \
             https://raw.githubusercontent.com/IBM/telco-customer-churn-on-icp4d/master/data/Telco-Customer-Churn.csv
           python -m src.prepare_data
+          sha256sum data/processed/train_d2.csv data/processed/test.csv
       - name: Entraîner le candidat (MLflow) et appliquer la règle de promotion
-        env:
-          MODEL_VERSION: ${{ vars.NEXT_MODEL_VERSION }}
-          DATASET_VERSION: ${{ vars.NEXT_DATASET_VERSION }}
-          TRAIN_FILE: ${{ vars.NEXT_TRAIN_FILE }}
-          CURRENT_F1: ${{ vars.CURRENT_F1 }}
+        id: promotion
         run: |
-          python -m src.train --data ${TRAIN_FILE:-data/processed/train_d2.csv} \
-            --model-version ${MODEL_VERSION:-v2} \
-            --dataset-version ${DATASET_VERSION:-D2}
-          python -m src.promote --current-f1 ${CURRENT_F1:-0}
-      - name: Tests puis image et déploiement si promu
+          MODEL_VERSION=$(python -c "import yaml;print(yaml.safe_load(open('params.yaml'))['model']['version'])")
+          DATASET_VERSION=$(python -c "import yaml;print(yaml.safe_load(open('params.yaml'))['data']['version'])")
+          TRAIN_FILE=$(python -c "import yaml;print(yaml.safe_load(open('params.yaml'))['data']['train_file'])")
+          CURRENT_F1=$(python -c "import yaml;print(yaml.safe_load(open('params.yaml'))['model']['current_f1_macro'])")
+          echo "Candidat $MODEL_VERSION sur $DATASET_VERSION ($TRAIN_FILE), F1 en service $CURRENT_F1"
+          python -m src.train --data "$TRAIN_FILE" \
+            --model-version "$MODEL_VERSION" \
+            --dataset-version "$DATASET_VERSION"
+          if python -m src.promote --current-f1 "$CURRENT_F1"; then
+            echo "promoted=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "promoted=false" >> "$GITHUB_OUTPUT"
+            echo "Candidat REFUSE : aucune image, aucun déploiement, version stable conservée."
+          fi
+      - name: Conserver le run MLflow et les métadonnées du candidat
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mlflow-candidat-${{ github.sha }}
+          path: |
+            mlruns
+            models/metadata.json
+          if-no-files-found: ignore
+      - name: Tests puis image si promu
+        if: steps.promotion.outputs.promoted == 'true'
         run: |
           pip install --only-binary=:all: --require-hashes -r requirements-dev.txt && python -m pytest -q
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
           IMAGE=ghcr.io/omarjil/mini-projet-devops-mlops
           docker build -t $IMAGE:${{ github.sha }} -t $IMAGE:latest .
           docker push $IMAGE:${{ github.sha }} && docker push $IMAGE:latest
+      - name: Déploiement Kubernetes sur la VM Azure (k3s) si promu
+        if: steps.promotion.outputs.promoted == 'true' && vars.APP_URL != ''
+        env:
+          SSH_KEY: ${{ secrets.AZURE_SSH_PRIVATE_KEY }}
+          HOST: ${{ secrets.AZURE_VM_HOST }}
+        run: |
+          mkdir -p ~/.ssh && echo "$SSH_KEY" > ~/.ssh/id && chmod 600 ~/.ssh/id
+          IMAGE=ghcr.io/omarjil/mini-projet-devops-mlops:${{ github.sha }}
+          ssh -i ~/.ssh/id -o StrictHostKeyChecking=no azureuser@$HOST \
+            "sudo k3s kubectl -n churn set image deployment/churn-api api=$IMAGE && \
+             sudo k3s kubectl -n churn rollout status deployment/churn-api --timeout=180s"
+      - name: Smoke test sur l'URL cloud si promu
+        if: steps.promotion.outputs.promoted == 'true' && vars.APP_URL != ''
+        run: |
+          ok=0
+          for i in $(seq 1 24); do
+            if curl -sf ${{ vars.APP_URL }}/health; then ok=1; break; fi
+            echo "health pas encore pret, essai $i"
+            sleep 5
+          done
+          test "$ok" = 1
+          curl -sf ${{ vars.APP_URL }}/model-card
