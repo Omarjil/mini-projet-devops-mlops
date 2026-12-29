@@ -1,0 +1,29 @@
+name: CI
+on:
+  pull_request:
+    branches: [develop, main]
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements-dev.txt
+      - name: Préparer données et modèle (artefacts de test)
+        run: |
+          curl -sL -o data/raw/telco_customer_churn.csv \
+            https://raw.githubusercontent.com/IBM/telco-customer-churn-on-icp4d/master/data/Telco-Customer-Churn.csv
+          python -m src.prepare_data
+          python -m src.train --data data/processed/train_d1.csv \
+            --model-version v1 --dataset-version D1
+      - name: Tests unitaires + intégration + bout en bout + couverture
+        run: pytest -q --cov=src --cov=app --cov-report=xml --cov-fail-under=80
+      - uses: actions/upload-artifact@v4
+        with: {name: coverage, path: coverage.xml}
+      - name: Analyse SonarQube Cloud
+        uses: SonarSource/sonarqube-scan-action@v4
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io

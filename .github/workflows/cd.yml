@@ -1,0 +1,47 @@
+name: CD
+on:
+  push:
+    branches: [main]
+permissions: {contents: read, packages: write}
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements-dev.txt
+      - name: Données + entraînement + tests (bloquant)
+        run: |
+          curl -sL -o data/raw/telco_customer_churn.csv \
+            https://raw.githubusercontent.com/IBM/telco-customer-churn-on-icp4d/master/data/Telco-Customer-Churn.csv
+          python -m src.prepare_data
+          python -m src.train --data data/processed/train_d1.csv \
+            --model-version v1 --dataset-version D1
+          pytest -q
+      - name: Image Docker taguée par SHA, poussée sur GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          IMAGE=ghcr.io/${{ github.repository_owner }}/mini-projet-devops-mlops
+          docker build -t $IMAGE:${{ github.sha }} -t $IMAGE:latest .
+          docker run -d --name smoke -p 8000:8000 $IMAGE:${{ github.sha }}
+          sleep 8 && curl -sf http://localhost:8000/health
+          docker push $IMAGE:${{ github.sha }} && docker push $IMAGE:latest
+      - name: Déploiement Kubernetes sur la VM Azure (k3s)
+        if: vars.APP_URL != ''
+        env:
+          SSH_KEY: ${{ secrets.AZURE_SSH_PRIVATE_KEY }}
+          HOST: ${{ secrets.AZURE_VM_HOST }}
+        run: |
+          mkdir -p ~/.ssh && echo "$SSH_KEY" > ~/.ssh/id && chmod 600 ~/.ssh/id
+          IMAGE=ghcr.io/${{ github.repository_owner }}/mini-projet-devops-mlops:${{ github.sha }}
+          ssh -i ~/.ssh/id -o StrictHostKeyChecking=no azureuser@$HOST \
+            "sudo k3s kubectl -n churn set image deployment/churn-api api=$IMAGE && \
+             sudo k3s kubectl -n churn rollout status deployment/churn-api"
+      - name: Smoke test sur l'URL cloud
+        if: vars.APP_URL != ''
+        run: |
+          curl -sf ${{ vars.APP_URL }}/health
+          curl -sf -X POST ${{ vars.APP_URL }}/predict \
+            -H 'Content-Type: application/json' \
+            -d '{"SeniorCitizen":0,"tenure":2,"MonthlyCharges":95.5,"TotalCharges":191,"Partner":"No","Dependents":"No","PhoneService":"Yes","MultipleLines":"No","InternetService":"Fiber optic","OnlineSecurity":"No","OnlineBackup":"No","DeviceProtection":"No","TechSupport":"No","StreamingTV":"Yes","StreamingMovies":"Yes","Contract":"Month-to-month","PaperlessBilling":"Yes","PaymentMethod":"Electronic check"}'
