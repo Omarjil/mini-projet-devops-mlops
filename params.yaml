@@ -1,16 +1,16 @@
 # Référence de données versionnée (DVC) et cible du prochain réentraînement CT.
-# Scénario A : D1 -> D2, config C1 conservée, modèle v1 -> v2.
+# Scénario B : D2 conservé, config C1 -> C2 (max_depth 5 -> 8), modèle v2 -> v3.
 data:
   version: D2
   train_file: data/processed/train_d2.csv
   train_sha256: d13fa46a3be4ee353d90eb7d1259ff35ac873383359ed2fb1fd30c5b4decd9c1
   test_sha256: 1cc8b93e31eb9945ea9a77690f8e143e3b15c6124d7f629d0333bde17f38ff00
 model:
-  version: v2
-  current_f1_macro: 0.696
+  version: v3
+  current_f1_macro: 0.6897
 train:
-  config: C1
-  max_depth: 5
+  config: C2
+  max_depth: 8
   n_estimators: 100
 promotion:
   min_f1_macro: 0.65
