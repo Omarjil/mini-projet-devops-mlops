@@ -1,0 +1,4 @@
+# Copier en terraform.tfvars (jamais committer la vraie clé privée).
+ssh_public_key = "ssh-ed25519 AAAA... remplacer"
+location = "denmarkeast"
+vm_size = "Standard_B2s"

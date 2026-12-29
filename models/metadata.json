@@ -1,0 +1,23 @@
+{
+  "model_version": "v1",
+  "architecture": "RandomForestClassifier",
+  "config": "C1",
+  "params": {
+    "max_depth": 5,
+    "n_estimators": 100,
+    "random_state": 42,
+    "class_weight": "balanced_subsample"
+  },
+  "dataset_version": "D1",
+  "dvc_hash": "44f8f9e39f7833fd6f865a0ae09fe1d87b81974a95f41ae17415da0e1080a8f1",
+  "git_commit": "unknown",
+  "mlflow_run_id": "local-44f8f9e39f78",
+  "metrics": {
+    "f1_macro": 0.696,
+    "accuracy": 0.7249,
+    "roc_auc": 0.8334
+  },
+  "train_rows": 3937,
+  "test_rows": 1407,
+  "train_seconds": 0.397
+}

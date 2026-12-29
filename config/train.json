@@ -1,0 +1,12 @@
+{
+  "config": "C1",
+  "params": {
+    "max_depth": 5,
+    "n_estimators": 100,
+    "random_state": 42,
+    "class_weight": "balanced_subsample"
+  },
+  "promotion": {
+    "min_f1_macro": 0.65
+  }
+}
